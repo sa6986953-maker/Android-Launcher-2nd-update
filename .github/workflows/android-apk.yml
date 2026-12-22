@@ -1,0 +1,48 @@
+
+name: Build Vaultify APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Vaultify-GitHub-Ready.zip'
+      - '.github/workflows/android-apk.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Extract Project ZIP
+        run: |
+          unzip -q Vaultify-GitHub-Ready.zip -d project
+          chmod +x project/gradlew
+
+      - name: Build Debug APK
+        working-directory: project
+        run: |
+          ./gradlew --no-daemon clean assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vaultify-APK
+          path: project/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
